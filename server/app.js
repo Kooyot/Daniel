@@ -11,6 +11,7 @@ const crypto = require("crypto");
 const { Store } = require("./store");
 const { Mailer } = require("./mail");
 const { Push } = require("./push");
+const { Centrum } = require("./centrum");
 const auth = require("./auth");
 
 const env = process.env;
@@ -43,6 +44,7 @@ const DATA_DIR = env.DATA_DIR || path.join(__dirname, "data");
 const store = new Store(DATA_DIR);
 const mailer = new Mailer(env);
 const push = new Push(store, DATA_DIR, env.MAIL_FROM);
+const centrum = new Centrum(store, env);
 
 /* ---------- Narzędzia ---------- */
 function send(res, status, body, headers) {
@@ -176,6 +178,7 @@ async function handleSubmit(req, res) {
     status: "new",
     note: "",
     replies: [],
+    ad: body.ad === true,
     meta: { ua: str(req.headers["user-agent"], 200) },
   };
   await store.add(sub);
@@ -184,6 +187,7 @@ async function handleSubmit(req, res) {
 
   mailer.notifyNew(sub).catch((err) => console.error("[mail] powiadomienie nieudane:", err.message));
   push.notify(pushMessage(sub)).catch((err) => console.error("[push]", err.message));
+  centrum.flush();
   send(res, 200, { ok: true });
 }
 
@@ -332,9 +336,10 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (require.main === module) {
+  centrum.start();
   server.listen(PORT, "127.0.0.1", () => {
     console.log("daniel-api słucha na 127.0.0.1:%d (formularze: %s; mail: %s)", PORT, Object.keys(forms).join(", "), mailer.enabled() ? "tak" : "NIE");
   });
 }
 
-module.exports = { server, store, push };
+module.exports = { server, store, push, centrum };

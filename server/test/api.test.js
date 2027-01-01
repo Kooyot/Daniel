@@ -11,8 +11,9 @@ process.env.DATA_DIR = dir;
 process.env.SESSION_SECRET = "x".repeat(40);
 process.env.ADMIN_PASSWORD_HASH = require("../auth").hashPassword("tajne-haslo-123");
 process.env.PORT = "0";
+process.env.CENTRUM_URL = "";
 
-const { server, store, push } = require("../app");
+const { server, store, push, centrum } = require("../app");
 const pushed = [];
 push.sender = (sub, payload) => {
   if (sub.endpoint.endsWith("/gone")) return Promise.reject(Object.assign(new Error("gone"), { statusCode: 410 }));
@@ -142,4 +143,29 @@ test("powiadomienia push: subskrypcja, wysyłka przy nowym zgłoszeniu, usuwanie
   assert.equal(push.list().length, 0);
   // bez logowania — brak dostępu
   assert.equal((await fetch(base + "/api/panel/push")).status, 401);
+});
+
+test("zgłoszenia trafiają do Centrum raz, a po przerwie są ponawiane", async () => {
+  const got = [];
+  let code = 503;
+  const app = require("http").createServer(async (q, r) => {
+    const c = []; for await (const d of q) c.push(d);
+    if (code === 200) got.push({ origin: q.headers.origin, body: JSON.parse(Buffer.concat(c)) });
+    r.writeHead(code); r.end("{}");
+  });
+  await new Promise((r) => app.listen(0, "127.0.0.1", r));
+  await store.add({ id: "c1", createdAt: new Date().toISOString(), formTitle: "Konsultacja", name: "Jan", email: "jan@example.pl", phone: "500600701", answers: [{ label: "Temat", value: "Dieta" }], status: "new", ad: true, replies: [] });
+  await store.add({ id: "c2", createdAt: "2020-01-01T00:00:00.000Z", formTitle: "x", name: "Stary", email: "s@example.pl", phone: "1", answers: [], status: "new", replies: [] });
+  centrum.url = "http://127.0.0.1:" + app.address().port;
+  await centrum.flush();
+  assert.equal(store.get("c1").centrum, undefined);
+  code = 200;
+  await centrum.flush(); await centrum.flush();
+  app.close(); centrum.url = "";
+  const jan = got.filter((g) => g.body.name === "Jan");
+  assert.equal(jan.length, 1);
+  assert.equal(jan[0].origin, "https://danielstaszak.pl");
+  assert.equal(jan[0].body.source, "reklama (strona)");
+  assert.equal(jan[0].body.message, "Temat: Dieta");
+  assert.ok(!got.some((g) => g.body.name === "Stary"));
 });

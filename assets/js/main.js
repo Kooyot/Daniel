@@ -644,6 +644,8 @@
       }
 
       // Główna droga: nasz serwer (zapis w panelu, limit po IP / e-mailu / telefonie).
+      // Wejście z reklamy: danielstaszak.pl/?z=reklama
+      var fromAd = /[?&]z=reklama(&|$)/.test(location.search);
       function sendApi() {
         var answers = [];
         Object.keys(pending).forEach(function (k) {
@@ -661,6 +663,7 @@
             answers: answers,
             website: trap.value,
             elapsed: Date.now() - shownAt,
+            ad: fromAd,
           }),
         }).then(function (r) {
           return r.json().catch(function () { return {}; }).then(function (res) {
