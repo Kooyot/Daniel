@@ -28,6 +28,30 @@ __DOMAIN__ {
 		reverse_proxy 127.0.0.1:3100
 	}
 
+	# licznik wejść i kliknięć (assets/js/licznik.js) → Centrum, które trzyma same sumy z dnia
+	handle /licznik {
+		rewrite * /api/visits
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	# poradniki pisze i publikuje Centrum (aplikacja trenerska na tym samym serwerze); stąd idą gotowe
+	# strony bez skryptów, a adres zostaje na tej domenie
+	redir /poradniki /poradniki/ permanent
+	handle /poradniki/* {
+		header Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		rewrite * /api{uri}
+		reverse_proxy 127.0.0.1:8080 {
+			# te nagłówki dodaje już Caddy, bez tego byłyby podwójne
+			header_down -Content-Security-Policy
+			header_down -Strict-Transport-Security
+			header_down -X-Content-Type-Options
+			header_down -X-Frame-Options
+			header_down -Referrer-Policy
+			header_down -Permissions-Policy
+			header_down -Server
+		}
+	}
+
 	handle {
 		# pliki repozytorium, których nie pokazujemy publicznie
 		@hidden path /.git* /deploy* /server* /.nojekyll

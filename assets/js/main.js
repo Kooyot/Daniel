@@ -553,6 +553,10 @@
       });
     }
 
+    ["input", "change"].forEach(function (ev) {
+      form.addEventListener(ev, function () { count("start", key); });
+    });
+
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       setError(error, "");
@@ -612,6 +616,7 @@
       }
 
       function success() {
+        count("sent", key);
         if (guardEnabled()) writeLock(def.title);
         form.reset();
         form.classList.remove("was-validated");
@@ -756,7 +761,11 @@
     setTimeout(function () { panel.focus({ preventScroll: true }); }, 60);
   }
 
+  // licznik wejść (licznik.js): otwarty formularz, zaczęte wypełnianie, wysłane zgłoszenie
+  function count(step, key) { if (window.licznik) window.licznik(step, key); }
+
   function showPicker(key) {
+    count("open", key);
     var def = forms[key];
     var lock = guardEnabled() && readLock();
     var box = make("div", "picker");
