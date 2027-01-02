@@ -28,6 +28,12 @@ __DOMAIN__ {
 		reverse_proxy 127.0.0.1:3100
 	}
 
+	# licznik wejść i kliknięć (assets/js/licznik.js) → Centrum, które trzyma same sumy z dnia
+	handle /licznik {
+		rewrite * /api/visits
+		reverse_proxy 127.0.0.1:8080
+	}
+
 	# poradniki pisze i publikuje Centrum (aplikacja trenerska na tym samym serwerze); stąd idą gotowe
 	# strony bez skryptów, a adres zostaje na tej domenie
 	redir /poradniki /poradniki/ permanent
