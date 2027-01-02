@@ -694,6 +694,8 @@ textarea.field__input { resize: vertical; min-height: 112px; }
 
 .footer { margin-top: 28px; text-align: center; font-size: 0.8rem; color: var(--faint); }
 .footer__sub { margin-top: 2px; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.footer__link { display: inline-block; margin-top: 10px; padding: 10px 14px; font-size: 0.9rem; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.footer__link:hover { color: var(--text); }
 
 .noscript { margin-top: 20px; text-align: center; color: var(--muted); }
 .noscript a { color: var(--gold); }
